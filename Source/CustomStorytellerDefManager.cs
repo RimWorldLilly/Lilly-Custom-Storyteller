@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Linq;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -43,6 +44,7 @@ namespace Lilly.CustomStoryteller
             }
 
             StorytellerDef clone = DeepCloneUtility.Clone(source);
+            ApplyComponentLayout(clone, profile);
             ApplyOverrides(clone, profile);
             clone.defName = profile.customDefName;
             clone.label = string.IsNullOrEmpty(profile.label) ? "Custom " + source.label : profile.label;
@@ -78,6 +80,339 @@ namespace Lilly.CustomStoryteller
             else item.value = value;
             StorytellerDef clone = DefDatabase<StorytellerDef>.GetNamedSilentFail(profile.customDefName);
             if (clone != null) TryApplyOverride(clone, path, value);
+        }
+
+
+        public static bool Unregister(CustomStorytellerProfile profile)
+        {
+            if (profile == null || string.IsNullOrEmpty(profile.customDefName))
+                return false;
+
+            StorytellerDef clone = DefDatabase<StorytellerDef>.GetNamedSilentFail(profile.customDefName);
+            if (clone != null)
+            {
+                MethodInfo remove = typeof(DefDatabase<StorytellerDef>).GetMethod(
+                    "Remove",
+                    BindingFlags.NonPublic | BindingFlags.Static,
+                    null,
+                    new Type[] { typeof(StorytellerDef) },
+                    null);
+                if (remove == null)
+                {
+                    Log.Warning("[Lilly Custom Storyteller] DefDatabase.Remove is unavailable.");
+                    return false;
+                }
+
+                try
+                {
+                    clone.ClearCachedData();
+                    remove.Invoke(null, new object[] { clone });
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning("[Lilly Custom Storyteller] Could not unregister custom storyteller: " + ex.Message);
+                    return false;
+                }
+            }
+
+            registered.Remove(profile.customDefName);
+            return true;
+        }
+
+        public static List<Type> GetAvailableComponentTypes()
+        {
+            List<Type> result = new List<Type>();
+            foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type[] types;
+                try
+                {
+                    types = assembly.GetTypes();
+                }
+                catch (ReflectionTypeLoadException ex)
+                {
+                    types = ex.Types;
+                }
+                catch
+                {
+                    continue;
+                }
+
+                if (types == null)
+                    continue;
+
+                foreach (Type type in types)
+                {
+                    if (type == null || type == typeof(StorytellerCompProperties) ||
+                        type.IsAbstract || type.ContainsGenericParameters ||
+                        !typeof(StorytellerCompProperties).IsAssignableFrom(type) ||
+                        type.GetConstructor(Type.EmptyTypes) == null)
+                        continue;
+
+                    StorytellerCompProperties probe;
+                    try
+                    {
+                        probe = (StorytellerCompProperties)Activator.CreateInstance(type);
+                    }
+                    catch
+                    {
+                        continue;
+                    }
+
+                    if (probe.compClass == null ||
+                        !typeof(StorytellerComp).IsAssignableFrom(probe.compClass) ||
+                        probe.compClass.IsAbstract ||
+                        probe.compClass.GetConstructor(Type.EmptyTypes) == null)
+                        continue;
+
+                    result.Add(type);
+                }
+            }
+
+            result.Sort(delegate(Type a, Type b)
+            {
+                return string.Compare(GetComponentDisplayName(a), GetComponentDisplayName(b),
+                    StringComparison.OrdinalIgnoreCase);
+            });
+            return result;
+        }
+
+        public static string GetComponentDisplayName(Type type)
+        {
+            if (type == null)
+                return "알 수 없는 컴포넌트";
+
+            string name = type.Name;
+            const string prefix = "StorytellerCompProperties_";
+            if (name.StartsWith(prefix, StringComparison.Ordinal))
+                name = name.Substring(prefix.Length);
+            else if (name.StartsWith("StorytellerCompProperties", StringComparison.Ordinal))
+                name = name.Substring("StorytellerCompProperties".Length).TrimStart('_');
+
+            return string.Join(" ", name.Split(new char[] { '_' }, StringSplitOptions.RemoveEmptyEntries));
+        }
+
+        public static bool AddComponent(CustomStorytellerProfile profile, Type propertiesType)
+        {
+            if (profile == null || propertiesType == null ||
+                !typeof(StorytellerCompProperties).IsAssignableFrom(propertiesType) ||
+                propertiesType.IsAbstract || propertiesType.GetConstructor(Type.EmptyTypes) == null)
+                return false;
+
+            StorytellerDef clone = DefDatabase<StorytellerDef>.GetNamedSilentFail(profile.customDefName);
+            if (clone == null)
+                return false;
+
+            StorytellerCompProperties properties;
+            try
+            {
+                properties = (StorytellerCompProperties)Activator.CreateInstance(propertiesType);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[Lilly Custom Storyteller] Could not create component " + propertiesType.FullName + ": " + ex.Message);
+                return false;
+            }
+
+            if (properties.compClass == null ||
+                !typeof(StorytellerComp).IsAssignableFrom(properties.compClass) ||
+                properties.compClass.IsAbstract ||
+                properties.compClass.GetConstructor(Type.EmptyTypes) == null)
+                return false;
+
+            EnsureComponentLayout(profile, clone);
+            if (clone.comps == null)
+                clone.comps = new List<StorytellerCompProperties>();
+
+            clone.comps.Add(properties);
+            profile.componentLayout.Add(new StorytellerComponentEntry(-1, propertiesType.AssemblyQualifiedName));
+            clone.ClearCachedData();
+            return true;
+        }
+
+        public static bool RemoveComponent(CustomStorytellerProfile profile, int index)
+        {
+            StorytellerDef clone = profile == null
+                ? null
+                : DefDatabase<StorytellerDef>.GetNamedSilentFail(profile.customDefName);
+            if (clone == null || clone.comps == null || index < 0 || index >= clone.comps.Count)
+                return false;
+
+            EnsureComponentLayout(profile, clone);
+            clone.comps.RemoveAt(index);
+            profile.componentLayout.RemoveAt(index);
+
+            Dictionary<int, int> indexMap = new Dictionary<int, int>();
+            for (int oldIndex = 0; oldIndex < profile.componentLayout.Count + 1; oldIndex++)
+                if (oldIndex != index)
+                    indexMap[oldIndex] = oldIndex < index ? oldIndex : oldIndex - 1;
+
+            RebaseComponentOverrides(profile, indexMap);
+            clone.ClearCachedData();
+            return true;
+        }
+
+        public static bool MoveComponent(CustomStorytellerProfile profile, int fromIndex, int toIndex)
+        {
+            StorytellerDef clone = profile == null
+                ? null
+                : DefDatabase<StorytellerDef>.GetNamedSilentFail(profile.customDefName);
+            if (clone == null || clone.comps == null ||
+                fromIndex < 0 || fromIndex >= clone.comps.Count ||
+                toIndex < 0 || toIndex >= clone.comps.Count || fromIndex == toIndex)
+                return false;
+
+            EnsureComponentLayout(profile, clone);
+            StorytellerCompProperties properties = clone.comps[fromIndex];
+            clone.comps.RemoveAt(fromIndex);
+            clone.comps.Insert(toIndex, properties);
+
+            StorytellerComponentEntry entry = profile.componentLayout[fromIndex];
+            profile.componentLayout.RemoveAt(fromIndex);
+            profile.componentLayout.Insert(toIndex, entry);
+
+            Dictionary<int, int> indexMap = new Dictionary<int, int>();
+            for (int oldIndex = 0; oldIndex < clone.comps.Count; oldIndex++)
+            {
+                int newIndex = oldIndex;
+                if (fromIndex < toIndex)
+                {
+                    if (oldIndex == fromIndex) newIndex = toIndex;
+                    else if (oldIndex > fromIndex && oldIndex <= toIndex) newIndex = oldIndex - 1;
+                }
+                else
+                {
+                    if (oldIndex == fromIndex) newIndex = toIndex;
+                    else if (oldIndex >= toIndex && oldIndex < fromIndex) newIndex = oldIndex + 1;
+                }
+                indexMap[oldIndex] = newIndex;
+            }
+
+            RebaseComponentOverrides(profile, indexMap);
+            clone.ClearCachedData();
+            return true;
+        }
+
+        private static void EnsureComponentLayout(CustomStorytellerProfile profile, StorytellerDef clone)
+        {
+            if (profile.hasCustomComponentLayout)
+            {
+                if (profile.componentLayout == null)
+                    profile.componentLayout = new List<StorytellerComponentEntry>();
+                return;
+            }
+
+            profile.componentLayout = new List<StorytellerComponentEntry>();
+            if (clone.comps != null)
+            {
+                for (int i = 0; i < clone.comps.Count; i++)
+                    profile.componentLayout.Add(new StorytellerComponentEntry(i));
+            }
+            profile.hasCustomComponentLayout = true;
+        }
+
+        private static void ApplyComponentLayout(StorytellerDef clone, CustomStorytellerProfile profile)
+        {
+            if (clone == null || profile == null || !profile.hasCustomComponentLayout)
+                return;
+
+            List<StorytellerCompProperties> original = clone.comps ?? new List<StorytellerCompProperties>();
+            List<StorytellerCompProperties> reordered = new List<StorytellerCompProperties>();
+            if (profile.componentLayout != null)
+            {
+                foreach (StorytellerComponentEntry entry in profile.componentLayout)
+                {
+                    if (entry == null)
+                        continue;
+
+                    if (entry.sourceIndex >= 0)
+                    {
+                        if (entry.sourceIndex < original.Count)
+                            reordered.Add(original[entry.sourceIndex]);
+                        else
+                            Log.Warning("[Lilly Custom Storyteller] A saved component index no longer exists in " + profile.sourceDefName);
+                        continue;
+                    }
+
+                    Type type = ResolveComponentType(entry.typeName);
+                    StorytellerCompProperties added = CreateComponentProperties(type);
+                    if (added != null)
+                        reordered.Add(added);
+                    else
+                        Log.Warning("[Lilly Custom Storyteller] Could not restore saved component type: " + entry.typeName);
+                }
+            }
+
+            clone.comps = reordered;
+        }
+
+        private static Type ResolveComponentType(string typeName)
+        {
+            if (string.IsNullOrEmpty(typeName))
+                return null;
+
+            Type type = Type.GetType(typeName, false);
+            if (type != null)
+                return type;
+
+            string fullName = typeName.Split(',')[0].Trim();
+            foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                type = assembly.GetType(fullName, false);
+                if (type != null)
+                    return type;
+            }
+
+            return null;
+        }
+
+        private static StorytellerCompProperties CreateComponentProperties(Type type)
+        {
+            if (type == null || !typeof(StorytellerCompProperties).IsAssignableFrom(type) ||
+                type.IsAbstract || type.GetConstructor(Type.EmptyTypes) == null)
+                return null;
+
+            try
+            {
+                StorytellerCompProperties properties = (StorytellerCompProperties)Activator.CreateInstance(type);
+                if (properties.compClass == null ||
+                    !typeof(StorytellerComp).IsAssignableFrom(properties.compClass))
+                    return null;
+                return properties;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static void RebaseComponentOverrides(
+            CustomStorytellerProfile profile, Dictionary<int, int> indexMap)
+        {
+            if (profile.fieldOverrides == null)
+                return;
+
+            for (int i = profile.fieldOverrides.Count - 1; i >= 0; i--)
+            {
+                StorytellerFieldOverride item = profile.fieldOverrides[i];
+                if (item == null || string.IsNullOrEmpty(item.path) ||
+                    !item.path.StartsWith("comp:", StringComparison.Ordinal))
+                    continue;
+
+                string[] parts = item.path.Split(':');
+                int oldIndex;
+                if (parts.Length != 3 || !int.TryParse(parts[1], out oldIndex))
+                    continue;
+
+                int newIndex;
+                if (!indexMap.TryGetValue(oldIndex, out newIndex))
+                {
+                    profile.fieldOverrides.RemoveAt(i);
+                    continue;
+                }
+
+                item.path = "comp:" + newIndex + ":" + parts[2];
+            }
         }
 
         private static void ApplyOverrides(StorytellerDef clone, CustomStorytellerProfile profile)
