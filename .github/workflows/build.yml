@@ -1,0 +1,46 @@
+name: Build RimWorld mod
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: storyteller-build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Checkout reference assemblies
+        uses: actions/checkout@v6
+        with:
+          repository: RimWorldLilly/RimWorldModBase
+          ref: master
+          path: .build/RimWorldModBase
+          sparse-checkout: dll
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        shell: pwsh
+        run: |
+          $refs = Join-Path $env:GITHUB_WORKSPACE ".build/RimWorldModBase/dll"
+          dotnet build "Source/Mod.csproj" -c Release --nologo "-p:GameRoot=$refs" "-p:HarmonyPath=$(Join-Path $refs '0Harmony.dll')"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path "Assemblies/Lilly.CustomStoryteller.dll")) { throw "Expected assembly was not produced." }
+      - name: Commit generated assembly
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "Assemblies/Lilly.CustomStoryteller.dll"
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host "No assembly changes."; exit 0 }
+          git commit -m "Build: update mod assembly [skip ci]"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git push

@@ -1,5 +1,15 @@
 # Lilly Custom Storyteller
 
-A planned RimWorld 1.7 mod for editing storyteller components and event timing, repetition and conditions in Mod Options.
+A custom incident scheduler for RimWorld 1.7.
 
-Planning stage; no playable implementation yet. XML-exposed settings are the target; hard-coded C# behavior requires separate implementation. See [plan.md](plan.md).
+## Implemented
+- Add incidents by IncidentDef defName in Mod Options
+- Initial delay, repeat interval and repeat count (0 means unlimited)
+- Minimum days since settlement and minimum free colonist count
+- Save per-save successful run count and next fire tick
+- Reset schedule progress
+
+Add a schedule in Mod Options and enter an IncidentDef defName such as `RaidEnemy`. Events target the first player-home map and must pass the incident worker's normal execution checks.
+
+## Limitations
+This initial version does not yet provide generic XML editing for all StorytellerDef/StorytellerCompProperties, arbitrary C# property editing, nested condition groups, probability curves or preset import/export. In-game validation remains necessary.

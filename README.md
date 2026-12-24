@@ -2,8 +2,8 @@
 
 [한국어](README.ko.md) | [English](README.en.md)
 
-# Lilly-Custom-Storyteller
+# Lilly Custom Storyteller
 
-RimWorld 1.7용 커스텀 스토리텔러 편집기. 현재 기획 단계이며 플레이 가능한 모드는 아직 구현되지 않았습니다.
+RimWorld 1.7 custom incident scheduler.
 
 [개발 계획](plan.md)

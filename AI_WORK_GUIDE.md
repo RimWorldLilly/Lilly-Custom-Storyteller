@@ -1,11 +1,22 @@
 # Lilly Custom Storyteller — AI 작업 가이드
 
-먼저 [README.md](README.md), [공통 지침](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD), [plan.md](plan.md)를 읽는다.
+- PackageId: `Lilly.CustomStoryteller`
+- AssemblyName: `Lilly.CustomStoryteller`
+- RootNamespace: `Lilly.CustomStoryteller`
+- 대상: RimWorld 1.7 / .NET SDK 10
+- 저장소: https://github.com/RimWorldLilly/Lilly-Custom-Storyteller
 
-- 대상: RimWorld 1.7. 현재 저장소는 문서만 존재한다.
-- 목표: 모드 옵션에서 스토리텔러와 이벤트를 최대한 편집한다.
-- XML 필드 자동 노출과 실제 실행 기능을 구분한다. Def 복제만으로 C#에 고정된 동작이 변경된다고 가정하지 않는다.
-- 기존 스토리텔러 유지와 커스텀 스케줄러를 분리하고 중복 실행을 방지한다.
-- 게임별 반복 횟수와 마지막 실행 시점은 세이브에 저장하고 프리셋은 모드 설정에 저장하는 방향으로 검토한다.
-- 실제 1.7 API 및 DLL을 확인하기 전 패치 대상과 시그니처를 확정하지 않는다.
-- 코드·빌드·게임 테스트는 아직 수행하지 않았다. 진행 상태는 plan.md에 기록한다.
+## 파일
+- `Source/CustomStorytellerMod.cs`: Mod Options UI
+- `Source/CustomStorytellerSettings.cs`: 전역 일정 설정
+- `Source/CustomStorytellerGameComponent.cs`: 세이브별 진행 상태와 실행기
+- `Source/Mod.csproj`: C# 프로젝트
+- `Build.bat`: 로컬 Release 빌드
+- `.github/workflows/build.yml`: SDK 10 CI 빌드
+
+## 동작
+등록된 IncidentDef를 일정에 따라 실행한다. 첫 번째 플레이어 홈 맵을 대상으로 기본 IncidentParms를 생성하고 Storyteller.TryFire를 호출한다. 성공 시에만 반복 횟수를 증가시킨다. 설정은 ModSettings, 실행 상태는 GameComponent에 저장한다.
+
+현재는 시작 지연, 반복 주기·횟수, 최소 정착 경과 일수, 최소 자유 정착민 수만 구현했다. 범용 StorytellerCompProperties 편집, 조건 빌더, 프리셋 및 임의 C# 동작 편집은 미구현이다.
+
+공통 규칙은 메인 README의 RimWorldModBase 지침과 작업별 SKILL.md를 따른다.
