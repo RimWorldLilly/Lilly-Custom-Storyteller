@@ -1,15 +1,22 @@
 # Lilly Custom Storyteller
 
-A custom incident scheduler for RimWorld 1.7.
+A RimWorld 1.7 custom storyteller and incident scheduler.
 
-## Implemented
-- Add incidents by IncidentDef defName in Mod Options
-- Initial delay, repeat interval and repeat count (0 means unlimited)
-- Minimum days since settlement and minimum free colonist count
-- Save per-save successful run count and next fire tick
-- Reset schedule progress
+## Features
+- Create a separate custom StorytellerDef based on an existing storyteller.
+- Show the clone in the new-game storyteller selection screen.
+- Edit the clone's display label and visibility.
+- Clone the source storyteller's component object graph so edits can be isolated.
+- Schedule IncidentDef events with start delay, interval, repeat count, and settlement conditions.
+- Persist per-save incident schedule progress.
 
-Add a schedule in Mod Options and enter an IncidentDef defName such as `RaidEnemy`. Events target the first player-home map and must pass the incident worker's normal execution checks.
+## Create a custom storyteller
+Open Mod Options, choose **Clone existing storyteller**, and select a source storyteller. The mod registers a separate StorytellerDef based on that source. Change the clone's label or whether it appears in the storyteller selection screen. Select it when starting a new game.
 
-## Limitations
-This initial version does not yet provide generic XML editing for all StorytellerDef/StorytellerCompProperties, arbitrary C# property editing, nested condition groups, probability curves or preset import/export. In-game validation remains necessary.
+Profiles are stored in Mod Settings and registered into DefDatabase at game startup. The source Def is not modified.
+
+## Current limitations
+- The clone creation foundation is implemented; the generic editor for all StorytellerCompProperties fields is still pending.
+- Some XML values require dedicated UI or implementation, especially complex objects, custom types, and settings whose behavior is implemented in code.
+- Existing saves are not automatically switched to the clone. Select the clone when starting a new game.
+- In-game RimWorld 1.7 load, selection, and save/load tests remain necessary.

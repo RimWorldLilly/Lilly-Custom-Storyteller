@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -6,12 +7,49 @@ namespace Lilly.CustomStoryteller
  public sealed class CustomStorytellerMod : Mod
  {
   private readonly CustomStorytellerSettings settings; private Vector2 scroll;
-  public CustomStorytellerMod(ModContentPack content):base(content){settings=GetSettings<CustomStorytellerSettings>();}
+  public CustomStorytellerMod(ModContentPack content):base(content)
+  {
+   settings=GetSettings<CustomStorytellerSettings>();
+   CustomStorytellerDefManager.RegisterSavedProfiles();
+  }
   public override string SettingsCategory()=>"Lilly Custom Storyteller";
   public override void DoSettingsWindowContents(Rect rect)
   {
-   Rect view=new Rect(0,0,rect.width-20,CustomStorytellerSettings.Schedules.Count*116f+190f);
+   float profileHeight=CustomStorytellerSettings.Profiles.Count*78f+150f;
+   Rect view=new Rect(0,0,rect.width-20,profileHeight+CustomStorytellerSettings.Schedules.Count*116f+230f);
    Widgets.BeginScrollView(rect,ref scroll,view); float y=0;
+   Widgets.Label(new Rect(0,y,view.width,28),"커스텀 스토리텔러 복제"); y+=32;
+   Widgets.Label(new Rect(0,y,view.width,42),"기존 스토리텔러를 복제해 별도의 선택 가능한 스토리텔러 Def를 만듭니다. 원본 설정은 변경하지 않습니다."); y+=46;
+   if(Widgets.ButtonText(new Rect(0,y,180,30),"기존 스토리텔러 복제"))
+   {
+    List<FloatMenuOption> options=new List<FloatMenuOption>();
+    foreach(StorytellerDef source in DefDatabase<StorytellerDef>.AllDefsListForReading)
+    {
+     if(CustomStorytellerDefManager.IsRegistered(source.defName))continue;
+     StorytellerDef captured=source;
+     options.Add(new FloatMenuOption(captured.label+" ("+captured.defName+")",delegate(){AddClone(captured);}));
+    }
+    Find.WindowStack.Add(new FloatMenu(options));
+   }
+   y+=38;
+   for(int i=0;i<CustomStorytellerSettings.Profiles.Count;i++)
+   {
+    CustomStorytellerProfile p=CustomStorytellerSettings.Profiles[i];
+    Rect r=new Rect(0,y,view.width,70);Widgets.DrawMenuSection(r);
+    Widgets.Label(new Rect(8,y+5,view.width-16,22),(p.label??p.customDefName)+"  ←  "+p.sourceDefName);
+    Widgets.Label(new Rect(8,y+29,150,22),p.customDefName);
+    bool visible=p.visible;Widgets.CheckboxLabeled(new Rect(170,y+29,100,22),"선택창 표시",ref visible);
+    if(visible!=p.visible){p.visible=visible;UpdateProfile(p);}
+    string newLabel=Widgets.TextField(new Rect(280,y+29,Mathf.Max(100,view.width-390),24),p.label??"");
+    if(newLabel!=p.label){p.label=newLabel;UpdateProfile(p);}
+    if(Widgets.ButtonText(new Rect(view.width-96,y+29,88,24),"원본 정보"))
+    {
+     StorytellerDef source=DefDatabase<StorytellerDef>.GetNamedSilentFail(p.sourceDefName);
+     if(source!=null)Find.WindowStack.Add(new Dialog_MessageBox("원본: "+source.label+"\nDef: "+source.defName+"\n구성 요소: "+source.comps.Count));
+    }
+    y+=76;
+   }
+   y+=12;
    Widgets.Label(new Rect(0,y,view.width,28),"커스텀 이벤트 스케줄러"); y+=30;
    Widgets.Label(new Rect(0,y,view.width,42),"IncidentDef를 지정한 시점과 반복 주기에 실행합니다. 대상은 첫 번째 플레이어 정착지입니다."); y+=46;
    if(Widgets.ButtonText(new Rect(0,y,150,30),"이벤트 추가")){CustomStorytellerSettings.Schedules.Add(new IncidentScheduleSettings(CustomStorytellerSettings.AllocateId()));settings.Write();}
@@ -34,6 +72,26 @@ namespace Lilly.CustomStoryteller
    }
    Widgets.Label(new Rect(0,y+4,view.width,48),"반복 횟수 0은 무제한입니다. 조건 미충족 또는 실행 불가 이벤트는 성공 횟수에 포함되지 않습니다.");
    Widgets.EndScrollView();
+  }
+  private void AddClone(StorytellerDef source)
+  {
+   string defName=CustomStorytellerSettings.AllocateProfileDefName(source.defName);
+   CustomStorytellerProfile profile=new CustomStorytellerProfile(source.defName,defName,"Custom "+source.label);
+   CustomStorytellerSettings.Profiles.Add(profile);
+   if(!CustomStorytellerDefManager.Register(profile))
+   {
+    CustomStorytellerSettings.Profiles.Remove(profile);
+    Messages.Message("스토리텔러 복제에 실패했습니다. 로그를 확인하세요.",MessageTypeDefOf.RejectInput,false);
+    return;
+   }
+   settings.Write();
+   Messages.Message("커스텀 스토리텔러를 추가했습니다. 새 게임의 스토리텔러 선택창에서 선택할 수 있습니다.",MessageTypeDefOf.PositiveEvent,false);
+  }
+  private void UpdateProfile(CustomStorytellerProfile profile)
+  {
+   StorytellerDef def=DefDatabase<StorytellerDef>.GetNamedSilentFail(profile.customDefName);
+   CustomStorytellerDefManager.ApplyProfileMetadata(def,profile);
+   settings.Write();
   }
   private static void DrawInt(ref int value,string label,ref float x,float y)
   {Widgets.Label(new Rect(x,y,78,24),label);x+=78;string b=value.ToString();b=Widgets.TextField(new Rect(x,y,48,24),b);if(int.TryParse(b,out int n))value=n;x+=132;}

@@ -4,6 +4,6 @@
 
 # Lilly Custom Storyteller
 
-RimWorld 1.7 custom incident scheduler.
+RimWorld 1.7 custom storyteller cloning and incident scheduling.
 
 [개발 계획](plan.md)

@@ -1,13 +1,57 @@
 using System;
 using System.Collections.Generic;
 using Verse;
+
 namespace Lilly.CustomStoryteller
 {
  public sealed class CustomStorytellerSettings:ModSettings
  {
-  public static List<IncidentScheduleSettings> Schedules=new List<IncidentScheduleSettings>(); private static int nextId=1;
+  public static List<IncidentScheduleSettings> Schedules=new List<IncidentScheduleSettings>();
+  public static List<CustomStorytellerProfile> Profiles=new List<CustomStorytellerProfile>();
+  private static int nextId=1;
   public static int AllocateId()=>nextId++;
-  public override void ExposeData(){base.ExposeData();Scribe_Values.Look(ref nextId,"nextScheduleId",1);Scribe_Collections.Look(ref Schedules,"incidentSchedules",LookMode.Deep);if(Schedules==null)Schedules=new List<IncidentScheduleSettings>();if(Scribe.mode==LoadSaveMode.PostLoadInit){Schedules.RemoveAll(x=>x==null);foreach(var s in Schedules)if(s.id>=nextId)nextId=s.id+1;}}
+  public static string AllocateProfileDefName(string sourceDefName)
+  {
+   string baseName="LillyCustom_"+sourceDefName;
+   string candidate=baseName;
+   int suffix=2;
+   while(Profiles.Exists(p=>p!=null&&p.customDefName==candidate)) candidate=baseName+"_"+suffix++;
+   return candidate;
+  }
+  public override void ExposeData()
+  {
+   base.ExposeData();
+   Scribe_Values.Look(ref nextId,"nextScheduleId",1);
+   Scribe_Collections.Look(ref Schedules,"incidentSchedules",LookMode.Deep);
+   Scribe_Collections.Look(ref Profiles,"customStorytellerProfiles",LookMode.Deep);
+   if(Schedules==null)Schedules=new List<IncidentScheduleSettings>();
+   if(Profiles==null)Profiles=new List<CustomStorytellerProfile>();
+   if(Scribe.mode==LoadSaveMode.PostLoadInit)
+   {
+    Schedules.RemoveAll(x=>x==null);
+    Profiles.RemoveAll(x=>x==null);
+    foreach(var s in Schedules)if(s.id>=nextId)nextId=s.id+1;
+   }
+  }
+ }
+ public sealed class CustomStorytellerProfile:IExposable
+ {
+  public string sourceDefName;
+  public string customDefName;
+  public string label;
+  public string description;
+  public bool visible=true;
+  public CustomStorytellerProfile(){}
+  public CustomStorytellerProfile(string source,string custom,string customLabel)
+  {sourceDefName=source;customDefName=custom;label=customLabel;}
+  public void ExposeData()
+  {
+   Scribe_Values.Look(ref sourceDefName,"sourceDefName");
+   Scribe_Values.Look(ref customDefName,"customDefName");
+   Scribe_Values.Look(ref label,"label");
+   Scribe_Values.Look(ref description,"description");
+   Scribe_Values.Look(ref visible,"visible",true);
+  }
  }
  public sealed class IncidentScheduleSettings:IExposable
  {
