@@ -12,6 +12,7 @@ namespace Lilly.CustomStoryteller
     public static class CustomStorytellerDefManager
     {
         private static readonly HashSet<string> registered = new HashSet<string>();
+        private static List<Type> availableComponentTypes;
 
         public static void RegisterSavedProfiles()
         {
@@ -121,6 +122,9 @@ namespace Lilly.CustomStoryteller
 
         public static List<Type> GetAvailableComponentTypes()
         {
+            if (availableComponentTypes != null)
+                return new List<Type>(availableComponentTypes);
+
             List<Type> result = new List<Type>();
             foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
@@ -174,7 +178,8 @@ namespace Lilly.CustomStoryteller
                 return string.Compare(GetComponentDisplayName(a), GetComponentDisplayName(b),
                     StringComparison.OrdinalIgnoreCase);
             });
-            return result;
+            availableComponentTypes = result;
+            return new List<Type>(availableComponentTypes);
         }
 
         public static string GetComponentDisplayName(Type type)
@@ -376,7 +381,9 @@ namespace Lilly.CustomStoryteller
             {
                 StorytellerCompProperties properties = (StorytellerCompProperties)Activator.CreateInstance(type);
                 if (properties.compClass == null ||
-                    !typeof(StorytellerComp).IsAssignableFrom(properties.compClass))
+                    !typeof(StorytellerComp).IsAssignableFrom(properties.compClass) ||
+                    properties.compClass.IsAbstract ||
+                    properties.compClass.GetConstructor(Type.EmptyTypes) == null)
                     return null;
                 return properties;
             }

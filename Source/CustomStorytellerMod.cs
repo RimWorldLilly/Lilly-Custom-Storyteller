@@ -65,7 +65,7 @@ namespace Lilly.CustomStoryteller
                 CustomStorytellerProfile profile = CustomStorytellerSettings.Profiles[i];
                 Rect row = new Rect(0f, y, viewWidth, 70f);
                 Widgets.DrawMenuSection(row);
-                Widgets.Label(new Rect(8f, y + 5f, viewWidth - 16f, 22f),
+                Widgets.Label(new Rect(8f, y + 5f, viewWidth - 270f, 22f),
                     (profile.label ?? profile.customDefName) + "  ←  " + profile.sourceDefName);
                 Widgets.Label(new Rect(8f, y + 29f, 150f, 22f), profile.customDefName);
 
@@ -77,9 +77,8 @@ namespace Lilly.CustomStoryteller
                     UpdateProfile(profile);
                 }
 
-                float editX = viewWidth - 260f;
                 string newLabel = Widgets.TextField(
-                    new Rect(280f, y + 29f, Mathf.Max(70f, editX - 290f), 24f),
+                    new Rect(280f, y + 29f, Mathf.Max(70f, viewWidth - 290f), 24f),
                     profile.label ?? string.Empty);
                 if (newLabel != profile.label)
                 {
@@ -87,10 +86,10 @@ namespace Lilly.CustomStoryteller
                     UpdateProfile(profile);
                 }
 
-                if (Widgets.ButtonText(new Rect(viewWidth - 260f, y + 29f, 78f, 24f), "설정 편집"))
+                if (Widgets.ButtonText(new Rect(viewWidth - 260f, y + 5f, 78f, 24f), "설정 편집"))
                     Find.WindowStack.Add(new Dialog_StorytellerProfileEditor(profile, settings));
 
-                if (Widgets.ButtonText(new Rect(viewWidth - 176f, y + 29f, 78f, 24f), "원본 정보"))
+                if (Widgets.ButtonText(new Rect(viewWidth - 176f, y + 5f, 78f, 24f), "원본 정보"))
                 {
                     StorytellerDef original = DefDatabase<StorytellerDef>.GetNamedSilentFail(profile.sourceDefName);
                     if (original != null)
@@ -102,7 +101,7 @@ namespace Lilly.CustomStoryteller
                     }
                 }
 
-                if (Widgets.ButtonText(new Rect(viewWidth - 92f, y + 29f, 84f, 24f), "삭제"))
+                if (Widgets.ButtonText(new Rect(viewWidth - 92f, y + 5f, 84f, 24f), "삭제"))
                 {
                     CustomStorytellerProfile captured = profile;
                     string displayName = captured.label ?? captured.customDefName;
@@ -223,7 +222,7 @@ namespace Lilly.CustomStoryteller
             if (profile == null)
                 return;
 
-            StorytellerDef currentDef = Find.Storyteller?.def;
+            StorytellerDef currentDef = Current.Game != null ? Find.Storyteller?.def : null;
             if (currentDef != null && currentDef.defName == profile.customDefName)
             {
                 Messages.Message("현재 게임에서 사용 중인 스토리텔러는 삭제할 수 없습니다.",
@@ -270,10 +269,17 @@ namespace Lilly.CustomStoryteller
         private readonly Action<IncidentDef> onSelected;
         private Vector2 scroll;
         private string search = string.Empty;
+        private string lastSearch;
+        private readonly List<IncidentDef> allIncidents;
+        private List<IncidentDef> filteredIncidents;
 
         public Dialog_IncidentDefPicker(Action<IncidentDef> onSelected)
         {
             this.onSelected = onSelected;
+            allIncidents = DefDatabase<IncidentDef>.AllDefsListForReading
+                .OrderBy(def => def.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            filteredIncidents = allIncidents;
             doCloseX = true;
             closeOnClickedOutside = true;
             absorbInputAroundWindow = true;
@@ -286,31 +292,34 @@ namespace Lilly.CustomStoryteller
             Widgets.Label(new Rect(0f, 0f, inRect.width, 28f), "이벤트 선택");
             search = Widgets.TextField(new Rect(0f, 30f, inRect.width, 28f), search ?? string.Empty);
 
-            List<IncidentDef> results = DefDatabase<IncidentDef>.AllDefsListForReading
-                .Where(def =>
-                    string.IsNullOrEmpty(search) ||
-                    (def.label ?? string.Empty).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    def.defName.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    (def.modContentPack != null &&
-                     def.modContentPack.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0))
-                .OrderBy(def => def.label ?? def.defName, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            if (lastSearch != search)
+            {
+                lastSearch = search;
+                filteredIncidents = string.IsNullOrEmpty(search)
+                    ? allIncidents
+                    : allIncidents.FindAll(def =>
+                        def.LabelCap.ToString().IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        (def.label ?? string.Empty).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        def.defName.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        (def.modContentPack != null &&
+                         def.modContentPack.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0));
+            }
 
             Rect outRect = new Rect(0f, 64f, inRect.width, inRect.height - 64f);
             float rowHeight = 34f;
             Rect viewRect = new Rect(0f, 0f, outRect.width - 18f,
-                Mathf.Max(outRect.height, results.Count * rowHeight));
+                Mathf.Max(outRect.height, filteredIncidents.Count * rowHeight));
 
             Widgets.BeginScrollView(outRect, ref scroll, viewRect);
-            if (results.Count == 0)
+            if (filteredIncidents.Count == 0)
             {
                 Widgets.Label(new Rect(8f, 8f, viewRect.width - 16f, 28f), "검색 결과가 없습니다.");
             }
             else
             {
-                for (int i = 0; i < results.Count; i++)
+                for (int i = 0; i < filteredIncidents.Count; i++)
                 {
-                    IncidentDef incident = results[i];
+                    IncidentDef incident = filteredIncidents[i];
                     Rect row = new Rect(0f, i * rowHeight, viewRect.width, rowHeight - 2f);
                     string label = string.IsNullOrEmpty(incident.label)
                         ? incident.defName
