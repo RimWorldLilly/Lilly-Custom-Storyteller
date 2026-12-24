@@ -136,7 +136,9 @@ namespace Lilly.CustomStoryteller
             {
                 if (string.IsNullOrEmpty(value)) return null;
                 MethodInfo method = typeof(DefDatabase<>).MakeGenericType(type).GetMethod("GetNamedSilentFail", BindingFlags.Public | BindingFlags.Static, null, new Type[] { typeof(string) }, null);
-                return method == null ? InvalidValue : method.Invoke(null, new object[] { value });
+                if (method == null) return InvalidValue;
+                object resolved = method.Invoke(null, new object[] { value });
+                return resolved == null ? InvalidValue : resolved;
             }
             return InvalidValue;
         }

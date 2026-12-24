@@ -13,6 +13,7 @@ namespace Lilly.CustomStoryteller
   private readonly CustomStorytellerProfile profile;
   private readonly CustomStorytellerSettings settings;
   private Vector2 scroll;
+  private readonly Dictionary<string,string> drafts=new Dictionary<string,string>();
   private static readonly BindingFlags Flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
   public Dialog_StorytellerProfileEditor(CustomStorytellerProfile profile,CustomStorytellerSettings settings)
   {this.profile=profile;this.settings=settings;doCloseButton=true;doCloseX=true;absorbInputAroundWindow=true;closeOnClickedOutside=false;}
@@ -67,6 +68,8 @@ namespace Lilly.CustomStoryteller
      string path=prefix+field.Name;
      object raw=field.GetValue(target);
      string value=Format(raw,field.FieldType);
+     if(!drafts.ContainsKey(path))drafts[path]=value;
+     string shown=drafts[path];
      Rect row=new Rect(4,y,width-8,30);
      Widgets.Label(new Rect(row.x,row.y+3,260,24),field.Name);
      if(field.FieldType==typeof(bool))
@@ -87,8 +90,12 @@ namespace Lilly.CustomStoryteller
      }
      else
      {
-      string edited=Widgets.TextField(new Rect(row.x+270,row.y+2,Mathf.Min(360f,width-550f),24),value);
-      if(edited!=value)Save(path,edited);
+      string edited=Widgets.TextField(new Rect(row.x+270,row.y+2,Mathf.Min(360f,width-550f),24),shown);
+      if(edited!=shown)
+      {
+       drafts[path]=edited;
+       if(IsValid(field.FieldType,edited))Save(path,edited);
+      }
       if(typeof(Def).IsAssignableFrom(field.FieldType))
        Widgets.Label(new Rect(row.x+640,row.y+3,width-650,22),"Def 이름 입력");
      }
@@ -108,6 +115,22 @@ namespace Lilly.CustomStoryteller
    if(value==null)return "";
    if(value is IFormattable)return ((IFormattable)value).ToString(null,CultureInfo.InvariantCulture);
    return value.ToString();
+  }
+  private bool IsValid(Type type,string value)
+  {
+   if(type==typeof(string))return true;
+   if(typeof(Def).IsAssignableFrom(type))
+   {
+    if(string.IsNullOrEmpty(value))return true;
+    MethodInfo method=typeof(DefDatabase<>).MakeGenericType(type).GetMethod("GetNamedSilentFail",BindingFlags.Public|BindingFlags.Static,null,new Type[]{typeof(string)},null);
+    return method!=null&&method.Invoke(null,new object[]{value})!=null;
+   }
+   if(type.IsEnum){try{Enum.Parse(type,value,true);return true;}catch{return false;}}
+   if(type==typeof(int)){int n;return int.TryParse(value,NumberStyles.Integer,CultureInfo.InvariantCulture,out n);}
+   if(type==typeof(long)){long n;return long.TryParse(value,NumberStyles.Integer,CultureInfo.InvariantCulture,out n);}
+   if(type==typeof(float)){float n;return float.TryParse(value,NumberStyles.Float,CultureInfo.InvariantCulture,out n);}
+   if(type==typeof(double)){double n;return double.TryParse(value,NumberStyles.Float,CultureInfo.InvariantCulture,out n);}
+   return type==typeof(bool);
   }
   private void Save(string path,string value)
   {CustomStorytellerDefManager.SaveFieldOverride(profile,path,value);settings.Write();}
