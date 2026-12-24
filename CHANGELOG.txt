@@ -1,3 +1,7 @@
+v0.2.8
+- [빌드] GameComponent 생성자 수정 이후 SDK 10 Release 빌드 성공 및 DLL 생성·커밋 확인.
+- [문서] 빌드 결과와 게임 내 미검증 항목을 개발 계획에 반영.
+
 v0.2.6
 - [수정] GameComponent 자동 생성 방식에 맞춰 Game 인자 생성자를 복구.
 
