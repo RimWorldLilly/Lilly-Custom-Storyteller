@@ -1,6 +1,8 @@
-v0.2.4
-- [수정] GameComponent의 실제 생성자 시그니처에 맞게 수정.
-- [수정] 이벤트 설정 직렬화의 System 참조 및 IncidentDef 네임스페이스 오류 수정.
+v0.2.6
+- [수정] GameComponent 자동 생성 방식에 맞춰 Game 인자 생성자를 복구.
+
+v0.2.5
+- [수정] GameComponent 생성자, Math 참조 및 IncidentDef 네임스페이스 컴파일 오류 수정.
 
 v0.2.3
 - [추가] IncidentDef 기반 커스텀 이벤트 스케줄러 및 모드 옵션 UI.

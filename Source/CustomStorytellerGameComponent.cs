@@ -7,7 +7,7 @@ namespace Lilly.CustomStoryteller
  public sealed class CustomStorytellerGameComponent:GameComponent
  {
   private List<IncidentScheduleProgress> progress=new List<IncidentScheduleProgress>(); private int lastCheckTick;
-  public CustomStorytellerGameComponent(){}
+  public CustomStorytellerGameComponent(Game game){}
   public override void ExposeData(){base.ExposeData();Scribe_Collections.Look(ref progress,"lillyIncidentScheduleProgress",LookMode.Deep);if(progress==null)progress=new List<IncidentScheduleProgress>();if(Scribe.mode==LoadSaveMode.PostLoadInit)progress.RemoveAll(x=>x==null);}
   public override void GameComponentTick()
   {
