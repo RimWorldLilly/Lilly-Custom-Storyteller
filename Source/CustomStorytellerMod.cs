@@ -38,10 +38,11 @@ namespace Lilly.CustomStoryteller
     Rect r=new Rect(0,y,view.width,70);Widgets.DrawMenuSection(r);
     Widgets.Label(new Rect(8,y+5,view.width-16,22),(p.label??p.customDefName)+"  ←  "+p.sourceDefName);
     Widgets.Label(new Rect(8,y+29,150,22),p.customDefName);
-    bool visible=p.visible;Widgets.CheckboxLabeled(new Rect(170,y+29,100,22),"선택창 표시",ref visible);
+    bool visible=p.visible;Widgets.CheckboxLabeled(new Rect(165,y+29,105,22),"선택창 표시",ref visible);
     if(visible!=p.visible){p.visible=visible;UpdateProfile(p);}
-    string newLabel=Widgets.TextField(new Rect(280,y+29,Mathf.Max(100,view.width-390),24),p.label??"");
+    string newLabel=Widgets.TextField(new Rect(280,y+29,Mathf.Max(80,view.width-500),24),p.label??"");
     if(newLabel!=p.label){p.label=newLabel;UpdateProfile(p);}
+    if(Widgets.ButtonText(new Rect(view.width-190,y+29,88,24),"설정 편집"))Find.WindowStack.Add(new Dialog_StorytellerProfileEditor(p,settings));
     if(Widgets.ButtonText(new Rect(view.width-96,y+29,88,24),"원본 정보"))
     {
      StorytellerDef source=DefDatabase<StorytellerDef>.GetNamedSilentFail(p.sourceDefName);

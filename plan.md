@@ -23,7 +23,7 @@
 | R07 | 실행 진행 초기화 | [~] |
 | R08 | 기존 StorytellerDef 복제 및 별도 등록 | [~] |
 | R09 | 복제 프로필 저장 및 새 게임 선택창 노출 | [~] |
-| R10 | StorytellerCompProperties 범용 필드 편집 | [ ] |
+| R10 | StorytellerCompProperties 기본 스칼라 필드 편집 | [~] |
 | R11 | 복합 조건 빌더 및 확률/MTB 편집 | [ ] |
 | R12 | 프리셋 가져오기·내보내기 | [ ] |
 | R13 | 타 모드 전용 필드 및 C# 동작 호환 | [ ] |
@@ -51,8 +51,7 @@ StorytellerDef는 comp 목록, 적응/위협 곡선, 표시 메타데이터를 �
 | 기존 IncidentDef 스케줄러 | 이전 CI 컴파일 성공, 게임 내 미검증 |
 
 ## 다음 단계
-1. 복제본의 StorytellerCompProperties 목록 및 필드 탐색 UI.
-2. 숫자, bool, enum, 문자열, Def 참조 및 리스트 편집 지원.
-3. SimpleCurve 및 중첩 XML 객체 편집기.
+1. 리스트/Def 목록 필드 편집 지원.
+2. SimpleCurve, FloatRange 및 중첩 XML 객체 편집기.
 4. 조건 빌더, 확률/MTB 설정, 프리셋.
 5. 실제 RimWorld 1.7 새 게임 생성, 저장/로드 및 DLC/타 모드 조합 검증.

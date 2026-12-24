@@ -9,7 +9,8 @@
 ## 파일
 - Source/CustomStorytellerMod.cs: Mod Options UI 및 복제 프로필 생성
 - Source/CustomStorytellerSettings.cs: 전역 일정 및 커스텀 스토리텔러 프로필
-- Source/CustomStorytellerDefManager.cs: 원본 StorytellerDef 복제 및 DefDatabase 등록
+- Source/CustomStorytellerDefManager.cs: 원본 StorytellerDef 복제, DefDatabase 등록 및 필드 변경값 적용
+- Source/StorytellerProfileEditor.cs: 복제 프로필의 기본/컴포넌트 설정 편집 UI
 - Source/CustomStorytellerGameComponent.cs: 세이브별 이벤트 진행 상태와 실행기
 - Source/Mod.csproj: C# 프로젝트
 - Build.bat: 로컬 Release 빌드

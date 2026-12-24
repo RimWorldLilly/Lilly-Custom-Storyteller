@@ -43,6 +43,7 @@ namespace Lilly.CustomStoryteller
             }
 
             StorytellerDef clone = DeepCloneUtility.Clone(source);
+            ApplyOverrides(clone, profile);
             clone.defName = profile.customDefName;
             clone.label = string.IsNullOrEmpty(profile.label) ? "Custom " + source.label : profile.label;
             clone.description = string.IsNullOrEmpty(profile.description) ? source.description : profile.description;
@@ -67,6 +68,88 @@ namespace Lilly.CustomStoryteller
         }
 
         public static bool IsRegistered(string defName) { return registered.Contains(defName); }
+
+        public static void SaveFieldOverride(CustomStorytellerProfile profile, string path, string value)
+        {
+            if (profile == null || string.IsNullOrEmpty(path)) return;
+            if (profile.fieldOverrides == null) profile.fieldOverrides = new List<StorytellerFieldOverride>();
+            StorytellerFieldOverride item = profile.fieldOverrides.Find(x => x != null && x.path == path);
+            if (item == null) profile.fieldOverrides.Add(new StorytellerFieldOverride(path, value));
+            else item.value = value;
+            StorytellerDef clone = DefDatabase<StorytellerDef>.GetNamedSilentFail(profile.customDefName);
+            if (clone != null) TryApplyOverride(clone, path, value);
+        }
+
+        private static void ApplyOverrides(StorytellerDef clone, CustomStorytellerProfile profile)
+        {
+            if (profile.fieldOverrides == null) return;
+            foreach (StorytellerFieldOverride item in profile.fieldOverrides)
+                if (item != null) TryApplyOverride(clone, item.path, item.value);
+        }
+
+        private static bool TryApplyOverride(StorytellerDef clone, string path, string value)
+        {
+            if (clone == null || string.IsNullOrEmpty(path)) return false;
+            try
+            {
+                FieldInfo field;
+                object target;
+                if (path.StartsWith("def:", StringComparison.Ordinal))
+                {
+                    field = FindField(typeof(StorytellerDef), path.Substring(4));
+                    target = clone;
+                }
+                else if (path.StartsWith("comp:", StringComparison.Ordinal))
+                {
+                    string[] parts = path.Split(':');
+                    int index;
+                    if (parts.Length != 3 || !int.TryParse(parts[1], out index) || index < 0 || index >= clone.comps.Count) return false;
+                    target = clone.comps[index];
+                    field = FindField(target.GetType(), parts[2]);
+                }
+                else return false;
+                if (field == null || field.IsInitOnly || field.IsStatic) return false;
+                object parsed = ParseValue(field.FieldType, value);
+                if (parsed == InvalidValue) return false;
+                field.SetValue(target, parsed);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[Lilly Custom Storyteller] Could not apply field override '" + path + "': " + ex.Message);
+                return false;
+            }
+        }
+
+        private static readonly object InvalidValue = new object();
+
+        private static object ParseValue(Type type, string value)
+        {
+            if (type == typeof(string)) return value ?? string.Empty;
+            if (type == typeof(bool)) { bool b; return bool.TryParse(value, out b) ? (object)b : InvalidValue; }
+            if (type == typeof(int)) { int n; return int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out n) ? (object)n : InvalidValue; }
+            if (type == typeof(float)) { float n; return float.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out n) ? (object)n : InvalidValue; }
+            if (type == typeof(double)) { double n; return double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out n) ? (object)n : InvalidValue; }
+            if (type == typeof(long)) { long n; return long.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out n) ? (object)n : InvalidValue; }
+            if (type.IsEnum) return Enum.Parse(type, value, true);
+            if (typeof(Def).IsAssignableFrom(type))
+            {
+                if (string.IsNullOrEmpty(value)) return null;
+                MethodInfo method = typeof(DefDatabase<>).MakeGenericType(type).GetMethod("GetNamedSilentFail", BindingFlags.Public | BindingFlags.Static, null, new Type[] { typeof(string) }, null);
+                return method == null ? InvalidValue : method.Invoke(null, new object[] { value });
+            }
+            return InvalidValue;
+        }
+
+        public static FieldInfo FindField(Type type, string name)
+        {
+            for (Type current = type; current != null && current != typeof(object); current = current.BaseType)
+            {
+                FieldInfo field = current.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+                if (field != null) return field;
+            }
+            return null;
+        }
     }
 
     internal static class DeepCloneUtility

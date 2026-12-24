@@ -41,6 +41,7 @@ namespace Lilly.CustomStoryteller
   public string label;
   public string description;
   public bool visible=true;
+  public List<StorytellerFieldOverride> fieldOverrides=new List<StorytellerFieldOverride>();
   public CustomStorytellerProfile(){}
   public CustomStorytellerProfile(string source,string custom,string customLabel)
   {sourceDefName=source;customDefName=custom;label=customLabel;}
@@ -51,6 +52,8 @@ namespace Lilly.CustomStoryteller
    Scribe_Values.Look(ref label,"label");
    Scribe_Values.Look(ref description,"description");
    Scribe_Values.Look(ref visible,"visible",true);
+   Scribe_Collections.Look(ref fieldOverrides,"fieldOverrides",LookMode.Deep);
+   if(fieldOverrides==null)fieldOverrides=new List<StorytellerFieldOverride>();
   }
  }
  public sealed class IncidentScheduleSettings:IExposable
@@ -60,3 +63,16 @@ namespace Lilly.CustomStoryteller
   public void ExposeData(){Scribe_Values.Look(ref id,"id");Scribe_Values.Look(ref enabled,"enabled",true);Scribe_Values.Look(ref incidentDefName,"incidentDefName","RaidEnemy");Scribe_Values.Look(ref startDays,"startDays",0);Scribe_Values.Look(ref intervalDays,"intervalDays",10);Scribe_Values.Look(ref repeatCount,"repeatCount",1);Scribe_Values.Look(ref minDaysPassed,"minDaysPassed",0);Scribe_Values.Look(ref minColonists,"minColonists",0);if(Scribe.mode==LoadSaveMode.PostLoadInit){startDays=Math.Max(0,startDays);intervalDays=Math.Max(0,intervalDays);repeatCount=Math.Max(0,repeatCount);minDaysPassed=Math.Max(0,minDaysPassed);minColonists=Math.Max(0,minColonists);}}
  }
 }
+
+ public sealed class StorytellerFieldOverride:IExposable
+ {
+  public string path;
+  public string value;
+  public StorytellerFieldOverride(){}
+  public StorytellerFieldOverride(string fieldPath,string fieldValue){path=fieldPath;value=fieldValue;}
+  public void ExposeData()
+  {
+   Scribe_Values.Look(ref path,"path");
+   Scribe_Values.Look(ref value,"value");
+  }
+ }
