@@ -1,11 +1,13 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
  <name>Lilly Custom Storyteller</name><packageId>Lilly.CustomStoryteller</packageId><author>Lilly</author>
  <url>https://github.com/RimWorldLilly/Lilly-Custom-Storyteller</url><modIconPath>Textures/Lilly_64</modIconPath>
  <supportedVersions><li>1.7</li></supportedVersions>
  <modDependencies><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl><downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl></li></modDependencies>
  <loadAfter><li>brrainz.harmony</li></loadAfter>
- <description>[한국어]
+ <description>no test
+
+[한국어]
 기존 스토리텔러를 복제해 컴포넌트를 편집하고 이벤트 일정을 구성합니다.
 
 More details: https://github.com/RimWorldLilly/Lilly-Custom-Storyteller/blob/main/README.ko.md
