@@ -1,20 +1,88 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
- <name>Lilly Custom Storyteller</name><packageId>Lilly.CustomStoryteller</packageId><author>Lilly</author>
- <url>https://github.com/RimWorldLilly/Lilly-Custom-Storyteller</url><modIconPath>Lilly_64</modIconPath>
- <supportedVersions><li>1.7</li></supportedVersions>
- <modDependencies><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl><downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl></li></modDependencies>
- <loadAfter><li>brrainz.harmony</li></loadAfter>
- <description>no test
+  <name>Lilly Custom Storyteller</name>
+  <packageId>Lilly.CustomStoryteller</packageId>
+  <author>Lilly</author>
+  <url>https://github.com/RimWorldLilly/Lilly-Custom-Storyteller</url>
+  <modIconPath>Lilly_64</modIconPath>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+      <downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+  </loadAfter>
+  <description>[한국어]
+기존 스토리텔러를 복제해 원본과 독립적인 커스텀 StorytellerDef를 만들고, 복제본의 컴포넌트 설정과 사건(Incident) 일정을 편집하는 모드입니다. 생성한 스토리텔러는 새 게임의 스토리텔러 선택 화면에서 사용할 수 있습니다.
 
-[한국어]
-기존 스토리텔러를 복제해 컴포넌트를 편집하고 이벤트 일정을 구성합니다.
+주요 기능:
+- 기존 StorytellerDef를 기반으로 별도의 커스텀 스토리텔러 프로필 생성
+- 복제본의 표시 이름과 새 게임 선택 화면 노출 여부 설정
+- 원본 설정과 분리된 컴포넌트 객체 복제 및 커스텀 Def 등록
+- StorytellerCompProperties 컴포넌트 추가, 삭제 및 실행 순서 변경
+- 스토리텔러 및 컴포넌트의 bool, 정수·실수, 문자열, enum, Def 참조 필드 편집
+- 프로필별 변경값과 컴포넌트 구성을 저장하고 게임 시작 시 복원
+- 검색 가능한 IncidentDef 목록에서 사건 선택
+- 사건 시작 지연, 반복 주기, 반복 횟수 설정
+- 최소 경과일 및 최소 정착민 수 조건 설정
+- 세이브별 사건 일정 진행 상태 저장 및 초기화
+- 현재 게임에서 사용 중인 커스텀 스토리텔러 프로필의 삭제 방지
 
-More details: https://github.com/RimWorldLilly/Lilly-Custom-Storyteller/blob/main/README.ko.md
-Source code: https://github.com/RimWorldLilly/Lilly-Custom-Storyteller
+사용 방법:
+1. Mod Options에서 기존 스토리텔러 복제를 선택하고 기반이 될 스토리텔러를 고릅니다.
+2. 프로필의 이름과 새 게임 선택 화면 표시 여부를 설정합니다.
+3. 설정 편집에서 컴포넌트를 추가·삭제하거나 순서를 바꾸고, 지원되는 필드를 수정합니다.
+4. 새 게임을 시작할 때 스토리텔러 선택 화면에서 커스텀 스토리텔러를 선택합니다.
+5. 이벤트 일정에서 IncidentDef를 선택하고 시작 지연, 반복 조건 및 정착지 조건을 지정합니다. 반복 횟수 0은 무제한 반복입니다.
+
+적용 범위 및 제한:
+- 원본 StorytellerDef를 직접 변경하지 않고 별도 복제본을 등록합니다.
+- 기존 저장 게임의 스토리텔러를 자동으로 교체하지 않습니다. 커스텀 스토리텔러는 새 게임에서 선택해야 합니다.
+- 필드 편집기는 bool, 정수·실수, 문자열, enum 및 Def 참조를 지원합니다. 리스트, SimpleCurve, FloatRange, 중첩 객체, 조건 편집기, 고급 MTB/확률 UI 및 프리셋은 지원하지 않습니다.
+- 컴포넌트 선택 목록은 활성화된 모드 어셈블리에서 생성 가능하고 기본 생성자가 있으며 유효한 StorytellerComp를 연결한 타입을 대상으로 합니다. 별도 초기화가 필요한 특수 컴포넌트는 표시되지 않을 수 있습니다.
+- XML로 표현 가능한 값이라도 복잡한 객체나 코드 실행에 의존하는 설정은 별도 구현이 필요할 수 있습니다.
+- 복잡한 컴포넌트 구성과 사건 실행 동작은 실제 게임에서 별도 검증이 필요합니다.
+
+의존성: Harmony가 필요합니다.
 
 [English]
-Clone existing storytellers, edit their components, and schedule incidents.
+Create independent custom StorytellerDefs by cloning existing storytellers, edit supported component settings, and schedule incidents with per-save progress tracking. Custom storytellers can be selected when starting a new game.
+
+Features:
+- Create custom storyteller profiles based on existing StorytellerDefs
+- Edit the clone's display label and visibility in the new-game storyteller selection screen
+- Clone the component object graph so changes remain separate from the source Def
+- Add, remove, and reorder StorytellerCompProperties components
+- Edit supported boolean, integer/floating-point, string, enum, and Def-reference fields
+- Save component structures and field overrides per profile and restore them at startup
+- Select incidents from a searchable IncidentDef list
+- Configure start delay, repeat interval, repeat count, minimum elapsed days, and minimum colonist count
+- Persist and reset incident schedule progress per save
+- Prevent deletion of a custom storyteller profile currently used by the active game
+
+How to use:
+1. In Mod Options, choose the option to clone an existing storyteller and select the source.
+2. Configure the clone's label and whether it appears in the new-game selection screen.
+3. Edit its component list and supported fields in the settings editor.
+4. Select the custom storyteller when creating a new game.
+5. Add incidents to the schedule and configure their timing and settlement conditions. A repeat count of 0 means unlimited repeats.
+
+Scope and limitations:
+- The source StorytellerDef is not modified; a separate clone is registered.
+- Existing saves are not automatically switched to the custom storyteller. Choose it when starting a new game.
+- The field editor supports booleans, integers/floats, strings, enums, and Def references. Lists, SimpleCurve, FloatRange, nested objects, condition builders, advanced MTB/chance controls, and presets are not supported.
+- The component picker discovers constructible component types in active mod assemblies with a default constructor and a valid StorytellerComp implementation. Specially initialized components may not appear.
+- Complex XML values and settings dependent on custom code may require dedicated implementation.
+- Complex component behavior and incident execution still require in-game validation.
+
+Dependency: Harmony is required.
 
 [저작권 및 라이선스]
 저작권자: Copyright (C) 2026 Lilly
@@ -24,6 +92,9 @@ Clone existing storytellers, edit their components, and schedule incidents.
 [Copyright &amp; License]
 Copyright holder: Copyright (C) 2026 Lilly
 License: GNU General Public License v3.0 only (GPL-3.0-only)
-Full license text: https://github.com/RimWorldLilly/Lilly-Custom-Storyteller/blob/main/LICENSE</description>
- <modVersion>0.3.19</modVersion>
+Full license text: https://github.com/RimWorldLilly/Lilly-Custom-Storyteller/blob/main/LICENSE
+
+More details: https://github.com/RimWorldLilly/Lilly-Custom-Storyteller/blob/main/README.ko.md
+Source code: https://github.com/RimWorldLilly/Lilly-Custom-Storyteller</description>
+  <modVersion>0.3.20</modVersion>
 </ModMetaData>
