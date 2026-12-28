@@ -52,6 +52,12 @@
 
 의존성: Harmony가 필요합니다.
 
+[설정 창 열기]
+옵션 > 모드 설정 > **Lilly Custom Storyteller**를 엽니다. **기존 스토리텔러 복제**에서 원본을 고르고, 프로필 행의 **설정 편집**으로 컴포넌트와 필드를 수정합니다. **이벤트 추가**에서 IncidentDef를 선택해 일정에 넣고 반복 조건을 설정합니다.
+
+[Open the settings]
+Open **Options > Mod Settings > Lilly Custom Storyteller**. Use **기존 스토리텔러 복제** to choose a source storyteller, then open **설정 편집** on the profile row to adjust components and fields. Use **이벤트 추가** to select an IncidentDef and configure its schedule.
+
 [English]
 Create independent custom StorytellerDefs by cloning existing storytellers, edit supported component settings, and schedule incidents with per-save progress tracking. Custom storytellers can be selected when starting a new game.
 
@@ -96,5 +102,5 @@ Full license text: https://github.com/RimWorldLilly/Lilly-Custom-Storyteller/blo
 
 More details: https://github.com/RimWorldLilly/Lilly-Custom-Storyteller/blob/main/README.ko.md
 Source code: https://github.com/RimWorldLilly/Lilly-Custom-Storyteller</description>
-  <modVersion>0.3.20</modVersion>
+  <modVersion>0.3.25</modVersion>
 </ModMetaData>
