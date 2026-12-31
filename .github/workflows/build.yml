@@ -36,11 +36,55 @@ jobs:
       - name: Commit generated assembly
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- "Assemblies/Lilly.CustomStoryteller.dll"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
           git diff --cached --quiet
-          if ($LASTEXITCODE -eq 0) { Write-Host "No assembly changes."; exit 0 }
+          $diffExitCode = $LASTEXITCODE
+          if ($diffExitCode -eq 0) {
+            Write-Host "No assembly changes."
+            exit 0
+          }
+          if ($diffExitCode -ne 1) { exit $diffExitCode }
+
+          $currentCountText = git rev-list --count HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $nextCount = [int]$currentCountText.Trim() + 1
+
+          $aboutPath = "About/About.xml"
+          $about = [System.IO.File]::ReadAllText($aboutPath)
+          $versionPattern = '(<modVersion(?:\s+IgnoreIfNoMatchingField="True")?>)(\d+)\.(\d+)\.(\d+)(</modVersion>)'
+          $versionMatch = [regex]::Match($about, $versionPattern)
+          if (-not $versionMatch.Success) { throw "Could not find modVersion in About/About.xml." }
+          $newVersion = $versionMatch.Groups[2].Value + "." + $versionMatch.Groups[3].Value + "." + $nextCount
+          $replacement = $versionMatch.Groups[1].Value + $newVersion + $versionMatch.Groups[5].Value
+          $about = $about.Substring(0, $versionMatch.Index) + $replacement + $about.Substring($versionMatch.Index + $versionMatch.Length)
+          [System.IO.File]::WriteAllText($aboutPath, $about, [System.Text.UTF8Encoding]::new($false))
+
+          $changelogPath = "CHANGELOG.txt"
+          $changelog = [System.IO.File]::ReadAllText($changelogPath)
+          $lines = [regex]::Split($changelog, "\r\n|\n|\r")
+          $headerIndex = -1
+          for ($i = 0; $i -lt $lines.Length; $i++) {
+            if ($lines[$i] -match '^v\d+\.\d+\.\d+\s*$') { $headerIndex = $i; break }
+          }
+          if ($headerIndex -lt 0) { throw "Could not find the latest version header in CHANGELOG.txt." }
+
+          $newLines = [System.Collections.Generic.List[string]]::new()
+          for ($i = 0; $i -lt $lines.Length; $i++) {
+            if ($i -eq $headerIndex) {
+              [void]$newLines.Add("v$newVersion")
+              [void]$newLines.Add("- [빌드] GitHub Actions에서 .NET 10 Release DLL 빌드 및 Assemblies 자동 반영")
+            }
+            else { [void]$newLines.Add($lines[$i]) }
+          }
+          [System.IO.File]::WriteAllText($changelogPath, ($newLines -join "`r`n") + "`r`n", [System.Text.UTF8Encoding]::new($false))
+
+          git add -- "Assemblies/Lilly.CustomStoryteller.dll" "About/About.xml" "CHANGELOG.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           git commit -m "Build: update mod assembly [skip ci]"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           git push

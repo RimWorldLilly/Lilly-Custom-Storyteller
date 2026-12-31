@@ -15,15 +15,20 @@ namespace Lilly.CustomStoryteller
    foreach(IncidentScheduleSettings s in CustomStorytellerSettings.Schedules)
    {
     if(s==null||!s.enabled)continue;IncidentScheduleProgress p=GetProgress(s);
-    if(!p.initialized){p.initialized=true;p.nextFireTick=now+s.startDays*GenDate.TicksPerDay;}
+    if(!p.initialized){p.initialized=true;p.nextFireTick=TickAfterDays(now,s.startDays);}
     if(p.completed||now<p.nextFireTick||(s.repeatCount>0&&p.successfulRuns>=s.repeatCount))continue;
     if(GenDate.DaysPassedSinceSettle<s.minDaysPassed||PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_FreeColonists.Count<s.minColonists)continue;
     IncidentDef def=DefDatabase<IncidentDef>.GetNamedSilentFail(s.incidentDefName);if(def==null)continue;
     Map map=Find.Maps.FirstOrDefault(m=>m.IsPlayerHome);if(map==null)continue;
     IncidentParms parms=StorytellerUtility.DefaultParmsNow(def.category,map);
     if(Find.Storyteller.TryFire(new FiringIncident(def,null,parms)))
-    {p.successfulRuns++;p.nextFireTick=now+s.intervalDays*GenDate.TicksPerDay;if(s.repeatCount>0&&p.successfulRuns>=s.repeatCount)p.completed=true;}
+    {p.successfulRuns++;p.nextFireTick=TickAfterDays(now,System.Math.Max(1,s.intervalDays));if(s.repeatCount>0&&p.successfulRuns>=s.repeatCount)p.completed=true;}
    }
+  }
+  private static int TickAfterDays(int currentTick,int days)
+  {
+   long targetTick=(long)currentTick+(long)System.Math.Max(0,days)*GenDate.TicksPerDay;
+   return targetTick>=int.MaxValue?int.MaxValue:(int)targetTick;
   }
   private IncidentScheduleProgress GetProgress(IncidentScheduleSettings s){var p=progress.FirstOrDefault(x=>x.scheduleId==s.id);if(p==null){p=new IncidentScheduleProgress{scheduleId=s.id};progress.Add(p);}return p;}
   public void ResetProgress(){progress.Clear();lastCheckTick=0;Messages.Message("커스텀 이벤트 실행 기록을 초기화했습니다.",MessageTypeDefOf.PositiveEvent,false);}

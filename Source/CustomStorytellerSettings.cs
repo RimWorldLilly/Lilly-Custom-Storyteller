@@ -123,7 +123,7 @@ namespace Lilly.CustomStoryteller
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 startDays = Math.Max(0, startDays);
-                intervalDays = Math.Max(0, intervalDays);
+                intervalDays = Math.Max(1, intervalDays);
                 repeatCount = Math.Max(0, repeatCount);
                 minDaysPassed = Math.Max(0, minDaysPassed);
                 minColonists = Math.Max(0, minColonists);

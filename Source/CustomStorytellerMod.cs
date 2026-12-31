@@ -180,7 +180,7 @@ namespace Lilly.CustomStoryteller
                 DrawInt(new Rect(8f, y + 38f, columnWidth, 24f), "시작(일)",
                     schedule.startDays, delegate(int value) { schedule.startDays = value; settings.Write(); });
                 DrawInt(new Rect(8f + columnWidth + gap, y + 38f, columnWidth, 24f), "주기(일)",
-                    schedule.intervalDays, delegate(int value) { schedule.intervalDays = value; settings.Write(); });
+                    schedule.intervalDays, delegate(int value) { schedule.intervalDays = value; settings.Write(); }, 1);
                 DrawInt(new Rect(8f + (columnWidth + gap) * 2f, y + 38f, columnWidth, 24f), "횟수(0=무한)",
                     schedule.repeatCount, delegate(int value) { schedule.repeatCount = value; settings.Write(); });
 
@@ -249,7 +249,7 @@ namespace Lilly.CustomStoryteller
             settings.Write();
         }
 
-        private static void DrawInt(Rect rect, string label, int value, Action<int> onChanged)
+        private static void DrawInt(Rect rect, string label, int value, Action<int> onChanged, int minimum = 0)
         {
             float labelWidth = Mathf.Min(132f, Mathf.Max(76f, rect.width - 66f));
             Widgets.Label(new Rect(rect.x, rect.y, labelWidth, 24f), label);
@@ -259,7 +259,7 @@ namespace Lilly.CustomStoryteller
             string edited = Widgets.TextField(inputRect, value.ToString(CultureInfo.InvariantCulture));
             int parsed;
             if (int.TryParse(edited, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed) &&
-                parsed >= 0 && parsed != value)
+                parsed >= minimum && parsed != value)
                 onChanged(parsed);
         }
     }
