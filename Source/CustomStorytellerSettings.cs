@@ -9,6 +9,7 @@ namespace Lilly.CustomStoryteller
         public static List<IncidentScheduleSettings> Schedules = new List<IncidentScheduleSettings>();
         public static List<CustomStorytellerProfile> Profiles = new List<CustomStorytellerProfile>();
         private static int nextId = 1;
+        public static int SchedulerCheckIntervalTicks = 250;
 
         public static int AllocateId() => nextId++;
 
@@ -26,6 +27,9 @@ namespace Lilly.CustomStoryteller
         {
             base.ExposeData();
             Scribe_Values.Look(ref nextId, "nextScheduleId", 1);
+            Scribe_Values.Look(ref SchedulerCheckIntervalTicks, "schedulerCheckIntervalTicks", 250);
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+                SchedulerCheckIntervalTicks = Math.Max(1, SchedulerCheckIntervalTicks);
             Scribe_Collections.Look(ref Schedules, "incidentSchedules", LookMode.Deep);
             Scribe_Collections.Look(ref Profiles, "customStorytellerProfiles", LookMode.Deep);
             if (Schedules == null) Schedules = new List<IncidentScheduleSettings>();
