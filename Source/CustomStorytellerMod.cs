@@ -12,10 +12,12 @@ namespace Lilly.CustomStoryteller
     {
         private readonly CustomStorytellerSettings settings;
         private Vector2 scroll;
+        private string schedulerIntervalBuffer = string.Empty;
 
         public CustomStorytellerMod(ModContentPack content) : base(content)
         {
             settings = GetSettings<CustomStorytellerSettings>();
+            schedulerIntervalBuffer = CustomStorytellerSettings.SchedulerCheckIntervalTicks.ToString(CultureInfo.InvariantCulture);
             CustomStorytellerDefManager.RegisterSavedProfiles();
         }
 
@@ -26,6 +28,7 @@ namespace Lilly.CustomStoryteller
             float viewWidth = Mathf.Max(300f, rect.width - 20f);
             float viewHeight =
                 32f + 46f + 38f +
+                36f +
                 CustomStorytellerSettings.Profiles.Count * 76f +
                 12f + 30f + 46f + 38f +
                 CustomStorytellerSettings.Schedules.Count * 118f +
@@ -119,6 +122,21 @@ namespace Lilly.CustomStoryteller
             Widgets.Label(new Rect(0f, y, viewWidth, 42f),
                 "이벤트를 목록에서 선택하고 실행 시점과 반복 조건을 설정합니다. 대상은 첫 번째 플레이어 정착지입니다.");
             y += 46f;
+
+            float intervalLabelWidth = 190f;
+            Widgets.Label(new Rect(0f, y, intervalLabelWidth, 24f), "스케줄 검사 간격 (틱)");
+            Rect intervalInput = new Rect(intervalLabelWidth + 6f, y, 110f, 24f);
+            if (string.IsNullOrEmpty(schedulerIntervalBuffer))
+                schedulerIntervalBuffer = CustomStorytellerSettings.SchedulerCheckIntervalTicks.ToString(CultureInfo.InvariantCulture);
+            int intervalValue = CustomStorytellerSettings.SchedulerCheckIntervalTicks;
+            Widgets.TextFieldNumeric<int>(intervalInput, ref intervalValue, ref schedulerIntervalBuffer, 1, 60000);
+            CustomStorytellerSettings.SchedulerCheckIntervalTicks = Mathf.Clamp(intervalValue, 1, 60000);
+            if (Widgets.ButtonText(new Rect(intervalLabelWidth + 124f, y, 80f, 24f), "적용"))
+            {
+                settings.Write();
+                Messages.Message("스케줄 검사 간격을 저장했습니다.", MessageTypeDefOf.PositiveEvent, false);
+            }
+            y += 36f;
 
             if (Widgets.ButtonText(new Rect(0f, y, 150f, 30f), "이벤트 추가"))
             {
