@@ -11,7 +11,7 @@ namespace Lilly.CustomStoryteller
   public override void ExposeData(){base.ExposeData();Scribe_Collections.Look(ref progress,"lillyIncidentScheduleProgress",LookMode.Deep);if(progress==null)progress=new List<IncidentScheduleProgress>();if(Scribe.mode==LoadSaveMode.PostLoadInit)progress.RemoveAll(x=>x==null);}
   public override void GameComponentTick()
   {
-   base.GameComponentTick();int now=Find.TickManager.TicksGame;if(now-lastCheckTick<250)return;lastCheckTick=now;
+   base.GameComponentTick();int now=Find.TickManager.TicksGame;if(now-lastCheckTick<CustomStorytellerSettings.SchedulerCheckIntervalTicks)return;lastCheckTick=now;
    foreach(IncidentScheduleSettings s in CustomStorytellerSettings.Schedules)
    {
     if(s==null||!s.enabled)continue;IncidentScheduleProgress p=GetProgress(s);
