@@ -32,7 +32,7 @@
 - 검색 가능한 IncidentDef 목록에서 사건 선택
 - 사건 시작 지연, 반복 주기, 반복 횟수 설정
 - 최소 경과일 및 최소 정착민 수 조건 설정
-- 세이브별 사건 일정 진행 상태 저장 및 초기화
+- 세이브별 사건 일정 진행 상태 저장 및 초기화 및 스케줄 검사 간격 설정
 - 현재 게임에서 사용 중인 커스텀 스토리텔러 프로필의 삭제 방지
 
 사용 방법:
@@ -70,7 +70,7 @@ Features:
 - Save component structures and field overrides per profile and restore them at startup
 - Select incidents from a searchable IncidentDef list
 - Configure start delay, repeat interval, repeat count, minimum elapsed days, and minimum colonist count
-- Persist and reset incident schedule progress per save
+- Persist and reset incident schedule progress per save, with a configurable scheduler check interval
 - Prevent deletion of a custom storyteller profile currently used by the active game
 
 How to use:
@@ -102,5 +102,5 @@ Full license text: https://github.com/RimWorldLilly/Lilly-Custom-Storyteller/blo
 
 More details: https://github.com/RimWorldLilly/Lilly-Custom-Storyteller/blob/main/README.ko.md
 Source code: https://github.com/RimWorldLilly/Lilly-Custom-Storyteller</description>
-  <modVersion>0.3.28</modVersion>
+  <modVersion>0.3.29</modVersion>
 </ModMetaData>
