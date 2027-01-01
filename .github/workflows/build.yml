@@ -2,6 +2,8 @@ name: Build RimWorld mod
 on:
   push:
     branches: ["**"]
+    paths:
+      - "**/*.cs"
   workflow_dispatch:
 permissions:
   contents: write
